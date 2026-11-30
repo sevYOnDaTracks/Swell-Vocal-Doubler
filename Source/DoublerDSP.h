@@ -1,0 +1,210 @@
+#pragma once
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstdint>
+#include <vector>
+
+// Swell Vocal Doubler : une prise de voix, jusqu'à douze doubles, sans latence.
+//
+// Ce qui évite le son robotique :
+//  - aucun pitch-shifter : chaque double est lu dans une ligne à retard dont le retard
+//    glisse lentement ; la hauteur dérive de quelques cents sans artefact ni timbre abîmé ;
+//  - aucune modulation périodique : la dérive de chaque double est un hasard lissé, propre
+//    à cette voix, comme un chanteur qui ne refait jamais exactement la même prise ;
+//  - chaque double a son caractère : son retard, son niveau, sa couleur.
+
+/** Points de départ. Le désaccord (cents) et sa vitesse (Hz) n'ont pas de potard : chaque preset les dose. */
+struct DoublerPreset { const char* name; int voices; float spread, timing, mix, pitch, rate; };
+inline constexpr std::array<DoublerPreset, 10> doublerPresets{{
+    {"Double naturel", 2, 60, 22, 55, 9, .5f},    // la deuxième prise qu'on n'a pas enregistrée
+    {"Boost Rap", 2, 100, 12, 45, 5, .35f},       // serré, large, la voix reste devant
+    {"Rap Stack", 4, 80, 16, 50, 7, .4f},         // couplet épais, toujours net
+    {"Lead epais", 3, 25, 14, 50, 6, .4f},        // du corps au centre, sans élargir
+    {"Ad-libs larges", 4, 100, 28, 70, 12, .7f},
+    {"Refrain large", 6, 90, 26, 62, 11, .6f},
+    {"Choeur 6", 6, 100, 34, 78, 15, .7f},
+    {"Choeur 12", 12, 100, 44, 92, 18, .8f},
+    {"Chuchotements", 8, 100, 38, 50, 8, 1.2f},   // un halo discret autour de la voix
+    {"Foule", 10, 85, 55, 100, 24, 1.1f},         // gang vocals, volontairement lâche
+}};
+
+class DoublerDSP
+{
+public:
+    static constexpr int maxVoices = 12;
+
+    void prepare(double sampleRate)
+    {
+        sr = sampleRate;
+        int size = 1;
+        while (size < (int)(sr * .16)) size <<= 1; // 160 ms : timing max + dérive, avec marge
+        line.assign((size_t)size, 0.f);
+        mask = size - 1;
+        maxDelay = (double)size - 8.;
+        smooth = coefficient(.030);
+        fade = coefficient(.008);
+        leak = coefficient(1.5);
+        lowCoef = 1.f - std::exp(-2.f * pi * 110.f / (float)sr);
+        for (int i = 0; i < maxVoices; ++i)
+        {
+            auto& v = voices[(size_t)i];
+            v.seed = 0x9E3779B9u * (uint32_t)(i + 1) + 12345u;
+            // le caractère fixe de ce double
+            v.late = .32f + .68f * v.random();          // part du Timing qu'il prend
+            v.offsetMs = 8.f + 6.f * v.random();        // retard minimal : jamais collé à la voix
+            v.pitchScale = .7f + .5f * v.random();      // certains chantent plus juste que d'autres
+            v.rateScale = .7f + .7f * v.random();
+            v.level = .78f + .22f * v.random();
+            v.toneCoef = 1.f - std::exp(-2.f * pi * (7000.f + 8000.f * v.random()) / (float)sr);
+        }
+        reset();
+    }
+
+    void reset()
+    {
+        std::fill(line.begin(), line.end(), 0.f);
+        pos = 0;
+        snap();
+        for (int i = 0; i < maxVoices; ++i)
+        {
+            auto& v = voices[(size_t)i];
+            v.delay = targetDelay(v);
+            v.target = v.lp1 = v.lp2 = v.levelTarget = v.levelLp = v.low = v.tone = v.cents = 0;
+            v.hold = 0;
+            v.active = i < voiceCount ? 1.f : 0.f;
+            place(v, i);
+            v.gl = v.tl; v.gr = v.tr;
+        }
+    }
+
+    void setVoices(int n) { voiceCount = std::clamp(n, 1, maxVoices); }
+    void setSpread(float percent) { spreadTarget = std::clamp(percent, 0.f, 100.f) * .01f; }
+    void setPitch(float cents) { pitchTarget = std::clamp(cents, 0.f, 50.f); }
+    void setRate(float hz) { rate = std::clamp(hz, .1f, 3.f); }
+    void setTiming(float ms) { timingTarget = std::clamp(ms, 0.f, 60.f); }
+    /** Mix 0-100 % : dose les doubles ; au-delà de 50 %, la voix principale s'efface un peu (jusqu'à -6 dB). */
+    void setMix(float percent)
+    {
+        const float m = std::clamp(percent, 0.f, 100.f) * .01f;
+        doublesTarget = m * std::sqrt(m);
+        leadTarget = 1.f - .5f * std::max(0.f, m - .5f) * 2.f;
+    }
+    void setBypass(bool on) { wetTarget = on ? 0.f : 1.f; }
+    void snap() { spread = spreadTarget; pitch = pitchTarget; timing = timingTarget; lead = leadTarget; doubles = doublesTarget; wet = wetTarget; }
+
+    // Pour l'écran : l'état réel de chaque double.
+    float voiceCents(int i) const { return voices[(size_t)i].cents; }
+    float voiceDelayMs(int i) const { return (float)(voices[(size_t)i].delay * 1000. / sr); }
+    float voicePan(int i) const { return voices[(size_t)i].pan; }
+    float voiceActive(int i) const { return voices[(size_t)i].active; }
+
+    void tick(float& left, float& right)
+    {
+        const float inL = left, inR = right;
+        spread += smooth * (spreadTarget - spread);
+        pitch += smooth * (pitchTarget - pitch);
+        timing += smooth * (timingTarget - timing);
+        lead += smooth * (leadTarget - lead);
+        doubles += smooth * (doublesTarget - doubles);
+        wet += fade * (wetTarget - wet);
+        if (std::abs(wetTarget - wet) < 1e-4f) wet = wetTarget;
+
+        line[(size_t)pos] = .5f * (inL + inR);
+        float sumL = 0, sumR = 0, power = 0;
+        for (int i = 0; i < maxVoices; ++i)
+        {
+            auto& v = voices[(size_t)i];
+            v.active += fade * ((i < voiceCount ? 1.f : 0.f) - v.active);
+            if (v.active < 1e-4f && i >= voiceCount) { v.active = 0; continue; }
+
+            // Dérive de hauteur : une nouvelle intention de temps en temps, puis deux lissages.
+            if (--v.hold <= 0)
+            {
+                v.target = v.random() * 2.f - 1.f;
+                v.levelTarget = v.random() * 2.f - 1.f;
+                v.hold = (int)(sr / (double)(rate * v.rateScale * 2.f) * (.5 + v.random()));
+            }
+            const float c = 1.f - std::exp(-2.f * pi * rate * v.rateScale * 1.5f / (float)sr);
+            v.lp1 += c * (v.target - v.lp1);
+            v.lp2 += c * (v.lp1 - v.lp2);
+            v.levelLp += c * .5f * (v.levelTarget - v.levelLp);
+            const float wanted = std::clamp(pitch * v.pitchScale * v.lp2 * 1.7f, -pitch * 1.4f, pitch * 1.4f);
+
+            // Un retard qui grandit baisse la note, un retard qui diminue la monte.
+            // Le rappel lent ramène chaque double vers sa place dans le temps.
+            const double before = v.delay;
+            v.delay += -(double)wanted * centsToSlope + (double)leak * (targetDelay(v) - v.delay);
+            v.delay = std::clamp(v.delay, 2., maxDelay);
+            v.cents = (float)(-(v.delay - before) / centsToSlope);
+
+            float x = read(v.delay);
+            v.low += lowCoef * (x - v.low);      // les doubles n'ajoutent pas de grave
+            x -= v.low;
+            v.tone += v.toneCoef * (x - v.tone); // chaque double a sa couleur
+            const float g = v.active * v.level * (1.f + .16f * v.levelLp);
+
+            place(v, i);
+            v.gl += smooth * (v.tl - v.gl); v.gr += smooth * (v.tr - v.gr);
+            sumL += v.tone * g * v.gl; sumR += v.tone * g * v.gr;
+            power += v.active * v.active;
+        }
+        pos = (pos + 1) & mask;
+
+        // Douze doubles ne sont pas six fois plus forts que deux : le volume suit le potard, pas le nombre.
+        const float norm = doubles / std::sqrt(std::max(1.f, power));
+        const float l = inL * lead + sumL * norm, r = inR * lead + sumR * norm;
+        left = inL + wet * (l - inL);
+        right = inR + wet * (r - inR);
+    }
+
+private:
+    static constexpr float pi = 3.14159265358979f;
+    static constexpr double centsToSlope = 0.693147180559945 / 1200.; // variation de retard par échantillon, pour 1 cent
+
+    struct Voice
+    {
+        uint32_t seed = 1;
+        float late = 1, offsetMs = 8, pitchScale = 1, rateScale = 1, level = 1, toneCoef = 1;
+        float target = 0, lp1 = 0, lp2 = 0, levelTarget = 0, levelLp = 0, low = 0, tone = 0, cents = 0;
+        float active = 0, pan = 0, tl = .707f, tr = .707f, gl = .707f, gr = .707f;
+        int hold = 0;
+        double delay = 0;
+        float random() { seed ^= seed << 13; seed ^= seed >> 17; seed ^= seed << 5; return (float)(seed >> 8) / 16777216.f; }
+    };
+
+    double targetDelay(const Voice& v) const { return ((double)v.offsetMs + (double)timing * v.late) * .001 * sr; }
+    float coefficient(double seconds) const { return (float)(1. - std::exp(-1. / (seconds * sr))); }
+
+    // Les doubles se rangent par paires, de plus en plus loin du centre ; un double seul reste au milieu.
+    void place(Voice& v, int index) const
+    {
+        const int pairs = (voiceCount + 1) / 2;
+        const float position = voiceCount == 1 ? 0.f : (float)(index / 2 + 1) / (float)std::max(1, pairs) * (index % 2 ? 1.f : -1.f);
+        v.pan = std::clamp(position, -1.f, 1.f) * spread;
+        const float angle = (v.pan + 1.f) * .25f * pi;
+        v.tl = std::cos(angle); v.tr = std::sin(angle);
+    }
+
+    // Lecture entre deux échantillons (Hermite) : indispensable pour un glissement sans grain.
+    float read(double delay) const
+    {
+        const double at = (double)pos - delay;
+        const double floor = std::floor(at);
+        const float f = (float)(at - floor);
+        const int i = (int)floor;
+        const float a = line[(size_t)((i - 1) & mask)], b = line[(size_t)(i & mask)];
+        const float c = line[(size_t)((i + 1) & mask)], d = line[(size_t)((i + 2) & mask)];
+        const float c1 = .5f * (c - a), c2 = a - 2.5f * b + 2.f * c - .5f * d, c3 = .5f * (d - a) + 1.5f * (b - c);
+        return ((c3 * f + c2) * f + c1) * f + b;
+    }
+
+    double sr = 48000, maxDelay = 1000;
+    std::vector<float> line{0.f};
+    int pos = 0, mask = 0, voiceCount = 2;
+    std::array<Voice, maxVoices> voices;
+    float rate = .5f;
+    float spreadTarget = .6f, pitchTarget = 9, timingTarget = 22, leadTarget = 1, doublesTarget = .41f, wetTarget = 1;
+    float spread = .6f, pitch = 9, timing = 22, lead = 1, doubles = .41f, wet = 1;
+    float smooth = 0, fade = 0, leak = 0, lowCoef = 0;
+};
