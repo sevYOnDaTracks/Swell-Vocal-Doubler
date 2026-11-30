@@ -1,6 +1,7 @@
 #pragma once
 #include <juce_audio_utils/juce_audio_utils.h>
 #include "DoublerDSP.h"
+#include "Licence/SwellLicence.h"
 
 class DoublerProcessor : public juce::AudioProcessor
 {
@@ -43,5 +44,6 @@ private:
     static void publishPeak(std::atomic<float>&, float);
     float value(const char* id) const { return state.getRawParameterValue(id)->load(); }
     DoublerDSP dsp;
+    juce::SharedResourcePointer<swell::Licence> licence;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(DoublerProcessor)
 };

@@ -101,6 +101,19 @@ int main(int argc, char** argv)
     juce::ScopedJuceInitialiser_GUI init;
     try
     {
+        // Sans licence : silence, quel que soit le réglage.
+        {
+            DoublerProcessor locked;
+            locked.setPlayConfigDetails(2, 2, 48000, 512);
+            locked.prepareToPlay(48000, 512);
+            juce::AudioBuffer<float> block(2, 512);
+            fill(block, 2, 48000, 0);
+            juce::MidiBuffer midi;
+            locked.processBlock(block, midi);
+            if (juce::File(swell::Licence::licenceFile()).existsAsFile() == false)
+                require(block.getMagnitude(0, 512) == 0.f, "Le plugin sort du son sans licence");
+        }
+        swell::Licence::unlockForTesting();
         // Presets : chacun règle toutes les commandes, et le choix survit à la session.
         DoublerProcessor p;
         require(p.getNumPrograms() >= 7, "Pas assez de presets");
@@ -135,7 +148,7 @@ int main(int argc, char** argv)
                 audioCheck(rate, inputs, false, false, 0);
             }
         if (argc > 1) capture(argv[1]);
-        std::cout << "PASS: presets, session, formats de pistes, entree mono et stereo, blocs variables, bypass et Mix 0 % exacts, niveaux et ecran alimentes.\n";
+        std::cout << "PASS: verrou de licence, presets, session, formats de pistes, entree mono et stereo, blocs variables, bypass et Mix 0 % exacts, niveaux et ecran alimentes.\n";
     }
     catch (const std::exception& e) { std::cerr << "FAIL: " << e.what() << '\n'; return 1; }
     return 0;

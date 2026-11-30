@@ -49,6 +49,7 @@ juce::String slug(juce::String name) { return name.toLowerCase().replaceCharacte
 int main(int argc, char** argv)
 {
     juce::ScopedJuceInitialiser_GUI init;
+    swell::Licence::unlockForTesting(); // outil hors ligne : pas d'activation
     if (argc < 4) { std::cerr << "Usage : DoublerRender entree sortie.wav <preset | --original | --tous dossier> [--debut s] [--duree s] [--marge dB]\n"; return 2; }
     juce::AudioFormatManager formats;
     formats.registerBasicFormats();

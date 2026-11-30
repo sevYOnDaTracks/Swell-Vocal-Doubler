@@ -66,6 +66,12 @@ La voix principale est le point blanc au centre. Chaque double est un point viol
 sa position horizontale est sa place entre gauche et droite, sa hauteur est son écart
 de justesse à cet instant, sa traîne est son retard. Ces valeurs viennent du moteur.
 
+## Licence
+
+Le plugin utilise le module de licence commun aux plugins Swell (`Source/Licence`) :
+sans clé activée, essai en cours ou pass actif, il reste muet et affiche l'écran
+d'activation. Le produit doit exister dans la boutique sous le slug `swell-vocal-doubler`.
+
 ## Compiler et essayer
 
 ```powershell
