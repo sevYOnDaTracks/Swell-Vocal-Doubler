@@ -43,6 +43,17 @@ personne enregistrée douze fois, pas comme douze personnes différentes.
 | Choeur 12 | 12 | 100 % | 44 ms | 92 % | Un vrai groupe |
 | Chuchotements | 8 | 100 % | 38 ms | 50 % | Un halo discret |
 | Foule | 10 | 85 % | 55 ms | 100 % | Gang vocals, volontairement lâche |
+| Bus Doubles Colle | 2 | 70 % | 10 ms | 28 % | Soude des doublures enregistrées |
+| Bus Doubles Large | 4 | 100 % | 18 ms | 38 % | Double le nombre de prises, ouvre les côtés |
+| Bus Ad-libs | 4 | 100 % | 22 ms | 36 % | Épaissit un bus d'ad-libs |
+| Bus Choeur Dense | 6 | 100 % | 26 ms | 45 % | Quatre prises deviennent un groupe |
+
+## Sur un bus de doublures
+
+Le plugin fonctionne aussi sur un bus stéréo de doublures déjà enregistrées. Chaque double
+est fabriqué à partir du côté où il sera placé : ce qui est à gauche dans le bus reste à
+gauche. Les presets « Bus » gardent le Mix sous 50 % pour que les vraies prises restent
+devant, avec peu de désaccord : les prises réelles en apportent déjà.
 
 ## Écran
 

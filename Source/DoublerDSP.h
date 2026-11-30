@@ -16,7 +16,7 @@
 
 /** Points de départ. Le désaccord (cents) et sa vitesse (Hz) n'ont pas de potard : chaque preset les dose. */
 struct DoublerPreset { const char* name; int voices; float spread, timing, mix, pitch, rate; };
-inline constexpr std::array<DoublerPreset, 10> doublerPresets{{
+inline constexpr std::array<DoublerPreset, 14> doublerPresets{{
     {"Double naturel", 2, 60, 22, 55, 9, .5f},    // la deuxième prise qu'on n'a pas enregistrée
     {"Boost Rap", 2, 100, 12, 45, 5, .35f},       // serré, large, la voix reste devant
     {"Rap Stack", 4, 80, 16, 50, 7, .4f},         // couplet épais, toujours net
@@ -27,6 +27,11 @@ inline constexpr std::array<DoublerPreset, 10> doublerPresets{{
     {"Choeur 12", 12, 100, 44, 92, 18, .8f},
     {"Chuchotements", 8, 100, 38, 50, 8, 1.2f},   // un halo discret autour de la voix
     {"Foule", 10, 85, 55, 100, 24, 1.1f},         // gang vocals, volontairement lâche
+    // Pour un bus de doublures déjà enregistrées : Mix sous 50 %, les vraies prises restent devant.
+    {"Bus Doubles Colle", 2, 70, 10, 28, 4, .35f},   // soude les prises entre elles, sans élargir plus
+    {"Bus Doubles Large", 4, 100, 18, 38, 6, .45f},  // double le nombre de prises, ouvre les côtés
+    {"Bus Ad-libs", 4, 100, 22, 36, 7, .6f},
+    {"Bus Choeur Dense", 6, 100, 26, 45, 9, .6f},    // quatre prises deviennent un groupe
 }};
 
 class DoublerDSP
@@ -39,7 +44,8 @@ public:
         sr = sampleRate;
         int size = 1;
         while (size < (int)(sr * .16)) size <<= 1; // 160 ms : timing max + dérive, avec marge
-        line.assign((size_t)size, 0.f);
+        lineL.assign((size_t)size, 0.f);
+        lineR.assign((size_t)size, 0.f);
         mask = size - 1;
         maxDelay = (double)size - 8.;
         smooth = coefficient(.030);
@@ -63,7 +69,8 @@ public:
 
     void reset()
     {
-        std::fill(line.begin(), line.end(), 0.f);
+        std::fill(lineL.begin(), lineL.end(), 0.f);
+        std::fill(lineR.begin(), lineR.end(), 0.f);
         pos = 0;
         snap();
         for (int i = 0; i < maxVoices; ++i)
@@ -110,7 +117,8 @@ public:
         wet += fade * (wetTarget - wet);
         if (std::abs(wetTarget - wet) < 1e-4f) wet = wetTarget;
 
-        line[(size_t)pos] = .5f * (inL + inR);
+        lineL[(size_t)pos] = inL;
+        lineR[(size_t)pos] = inR;
         float sumL = 0, sumR = 0, power = 0;
         for (int i = 0; i < maxVoices; ++i)
         {
@@ -138,13 +146,15 @@ public:
             v.delay = std::clamp(v.delay, 2., maxDelay);
             v.cents = (float)(-(v.delay - before) / centsToSlope);
 
-            float x = read(v.delay);
+            // Chaque double naît du côté où il sera placé : sur un bus stéréo, ce qui est à gauche
+            // reste à gauche. Avec une voix mono, gauche et droite sont identiques : rien ne change.
+            place(v, i);
+            float x = .5f * ((1.f - v.pan) * read(lineL, v.delay) + (1.f + v.pan) * read(lineR, v.delay));
             v.low += lowCoef * (x - v.low);      // les doubles n'ajoutent pas de grave
             x -= v.low;
             v.tone += v.toneCoef * (x - v.tone); // chaque double a sa couleur
             const float g = v.active * v.level * (1.f + .16f * v.levelLp);
 
-            place(v, i);
             v.gl += smooth * (v.tl - v.gl); v.gr += smooth * (v.tr - v.gr);
             sumL += v.tone * g * v.gl; sumR += v.tone * g * v.gr;
             power += v.active * v.active;
@@ -187,7 +197,7 @@ private:
     }
 
     // Lecture entre deux échantillons (Hermite) : indispensable pour un glissement sans grain.
-    float read(double delay) const
+    float read(const std::vector<float>& line, double delay) const
     {
         const double at = (double)pos - delay;
         const double floor = std::floor(at);
@@ -200,7 +210,7 @@ private:
     }
 
     double sr = 48000, maxDelay = 1000;
-    std::vector<float> line{0.f};
+    std::vector<float> lineL{0.f}, lineR{0.f};
     int pos = 0, mask = 0, voiceCount = 2;
     std::array<Voice, maxVoices> voices;
     float rate = .5f;

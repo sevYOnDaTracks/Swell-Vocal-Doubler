@@ -139,6 +139,21 @@ int main()
             require(drift > 3. && drift < 32., "Le desaccord sort de sa plage");
             require(single(0) < 1., "Du desaccord sans qu'on l'ait demande");
 
+            // 6 bis. Sur un bus stéréo, les doubles restent du côté de leur source.
+            {
+                DoublerDSP dsp;
+                dsp.setVoices(6); dsp.setSpread(100); dsp.setTiming(20); dsp.setMix(100); dsp.setPitch(8);
+                dsp.prepare(rate);
+                double leftPower = 0, rightPower = 0;
+                for (size_t i = 0; i < n; ++i)
+                {
+                    float l = take[i], r = 0; // tout le signal à gauche
+                    dsp.tick(l, r);
+                    if (i >= settled) { leftPower += (double)l * l; rightPower += (double)r * r; }
+                }
+                require(rightPower < .15 * leftPower, "Les doubles ne respectent pas la stereo du bus");
+            }
+
             // 7. Timing : un double arrive après la voix, jamais avant, et dans la plage annoncée.
             Signal click(n, 0.f); click[100] = 1.f;
             Settings d; d.voices = 1; d.mix = 100; d.pitch = 0; d.timing = 40;
@@ -148,7 +163,7 @@ int main()
             const double ms = (double)arrival * 1000. / rate;
             require(ms > 7. && ms < 56., "Le double n'arrive pas dans la plage de timing");
         }
-        std::cout << "PASS: bypass exact, mix 0 % transparent, 10 presets stables, volume independant du nombre de voix, spread, desaccord borne, timing, 44.1 a 192 kHz.\n";
+        std::cout << "PASS: bypass exact, mix 0 % transparent, presets stables, volume independant du nombre de voix, spread, stereo du bus respectee, desaccord borne, timing, 44.1 a 192 kHz.\n";
     }
     catch (const std::exception& e) { std::cerr << "FAIL: " << e.what() << '\n'; return 1; }
     return 0;
