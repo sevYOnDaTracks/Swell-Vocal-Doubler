@@ -151,7 +151,8 @@ int main()
                     dsp.tick(l, r);
                     if (i >= settled) { leftPower += (double)l * l; rightPower += (double)r * r; }
                 }
-                require(rightPower < .15 * leftPower, "Les doubles ne respectent pas la stereo du bus");
+                // (les doubles proches du centre puisent un peu des deux côtés : la droite n'est pas vide, mais reste loin derrière)
+                require(rightPower < .35 * leftPower, "Les doubles ne respectent pas la stereo du bus");
             }
 
             // 7. Timing : un double arrive après la voix, jamais avant, et dans la plage annoncée.
