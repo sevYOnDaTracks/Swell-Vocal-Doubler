@@ -6,15 +6,17 @@ VST3 et Standalone (Windows, macOS), AU (macOS). Aucune latence.
 ## Commandes
 
 - **Voix** (1–12) : le nombre de doubles autour de la voix principale.
-- **Spread** (0–100 %) : écarte les doubles en stéréo. À 0 %, tout reste au centre.
-- **Timing** (0–60 ms) : décale les doubles. Chacun prend sa propre part du réglage,
+- **Largeur** (0–100 %) : écarte les doubles en stéréo. À 0 %, tout reste au centre.
+- **Décalage** (0–60 ms) : décale les doubles. Chacun prend sa propre part du réglage,
   et arrive toujours après la voix, jamais avant.
 - **Mix** (0–100 %) : dose les doubles (à 50 %, ils sont 6 dB sous la voix). Au-delà de 50 %, la voix principale s'efface
   un peu (jusqu'à −6 dB) pour laisser la place au groupe. À 0 %, la voix ressort intacte.
 - **Bypass** : la voix d'origine, à l'identique.
 
 Le léger désaccord des doubles n'a pas de potard : chaque preset le dose (5 à 24 cents).
-Il reste automatisable depuis le DAW (paramètres « Desaccord » et « Vitesse »).
+Il reste automatisable depuis le DAW (paramètres « Désaccord » et « Vitesse »).
+Les identifiants des paramètres n'ont pas changé depuis « Spread » et « Timing » :
+les sessions et automations existantes suivent.
 
 ## Pourquoi ça ne sonne pas robotique
 
@@ -36,22 +38,22 @@ personnes distinctes.
 
 ## Presets
 
-| Preset | Voix | Spread | Timing | Mix | Intention |
+| Preset | Voix | Largeur | Décalage | Mix | Intention |
 | --- | --- | --- | --- | --- | --- |
 | Double naturel | 2 | 60 % | 22 ms | 60 % | La deuxième prise qu'on n'a pas enregistrée |
-| Boost Rap | 2 | 100 % | 12 ms | 55 % | Serré, large, la voix reste devant |
-| Rap Stack | 4 | 90 % | 16 ms | 60 % | Couplet épais, toujours net |
-| Lead epais | 3 | 25 % | 14 ms | 50 % | Du corps au centre, sans élargir |
+| Boost rap | 2 | 100 % | 12 ms | 55 % | Serré, large, la voix reste devant |
+| Couplet rap | 4 | 90 % | 16 ms | 60 % | Couplet épais, toujours net |
+| Lead épais | 3 | 25 % | 14 ms | 50 % | Du corps au centre, sans élargir |
 | Ad-libs larges | 4 | 100 % | 28 ms | 70 % | Très écartés |
 | Refrain large | 6 | 100 % | 26 ms | 68 % | Ouvre le refrain |
-| Choeur 6 | 6 | 100 % | 34 ms | 78 % | La voix principale recule |
-| Choeur 12 | 12 | 100 % | 44 ms | 92 % | Un vrai groupe |
+| Chœur 6 | 6 | 100 % | 34 ms | 78 % | La voix principale recule |
+| Chœur 12 | 12 | 100 % | 44 ms | 92 % | Un vrai groupe |
 | Chuchotements | 8 | 100 % | 38 ms | 45 % | Un halo discret |
 | Foule | 10 | 85 % | 55 ms | 100 % | Gang vocals, volontairement lâche |
-| Bus Doubles Colle | 2 | 70 % | 10 ms | 28 % | Soude des doublures enregistrées |
-| Bus Doubles Large | 4 | 100 % | 18 ms | 38 % | Double le nombre de prises, ouvre les côtés |
-| Bus Ad-libs | 4 | 100 % | 22 ms | 36 % | Épaissit un bus d'ad-libs |
-| Bus Choeur Dense | 6 | 100 % | 26 ms | 45 % | Quatre prises deviennent un groupe |
+| Bus doublures collées | 2 | 70 % | 10 ms | 28 % | Soude des doublures enregistrées |
+| Bus doublures larges | 4 | 100 % | 18 ms | 38 % | Double le nombre de prises, ouvre les côtés |
+| Bus ad-libs | 4 | 100 % | 22 ms | 36 % | Épaissit un bus d'ad-libs |
+| Bus chœur dense | 6 | 100 % | 26 ms | 45 % | Quatre prises deviennent un groupe |
 
 ## Sur un bus de doublures
 
@@ -64,7 +66,9 @@ devant, avec peu de désaccord : les prises réelles en apportent déjà.
 
 La voix principale est le point blanc au centre. Chaque double est un point violet :
 sa position horizontale est sa place entre gauche et droite, sa hauteur est son écart
-de justesse à cet instant, sa traîne est son retard. Ces valeurs viennent du moteur.
+de justesse à cet instant, sa traîne est son décalage. Ces valeurs viennent du moteur.
+
+Chaque potard et bouton a une info-bulle qui explique à quoi il sert.
 
 ## Licence
 

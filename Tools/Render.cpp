@@ -90,13 +90,13 @@ int main(int argc, char** argv)
         folder.createDirectory();
         if (!one(-1, folder.getChildFile("00-voix-originale.wav"))) return 1;
         for (int i = 0; i < (int)doublerPresets.size(); ++i)
-            if (!one(i, folder.getChildFile(juce::String(i + 1).paddedLeft('0', 2) + "-" + slug(doublerPresets[(size_t)i].name) + ".wav"))) return 1;
+            if (!one(i, folder.getChildFile(juce::String(i + 1).paddedLeft('0', 2) + "-" + slug(juce::String::fromUTF8(doublerPresets[(size_t)i].name)) + ".wav"))) return 1;
         return 0;
     }
     int preset = -1;
     if (mode != "--original")
     {
-        for (int i = 0; i < (int)doublerPresets.size(); ++i) if (mode.equalsIgnoreCase(doublerPresets[(size_t)i].name)) preset = i;
+        for (int i = 0; i < (int)doublerPresets.size(); ++i) if (mode.equalsIgnoreCase(juce::String::fromUTF8(doublerPresets[(size_t)i].name))) preset = i;
         if (preset < 0) { std::cerr << "Preset inconnu : " << mode << '\n'; return 1; }
     }
     return one(preset, cwd.getChildFile(juce::String::fromUTF8(argv[2]))) ? 0 : 1;

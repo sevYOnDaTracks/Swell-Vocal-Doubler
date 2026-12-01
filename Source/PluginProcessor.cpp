@@ -12,11 +12,12 @@ juce::AudioProcessorValueTreeState::ParameterLayout DoublerProcessor::layout()
     const auto& d = doublerPresets[0];
     auto unit = [](const char* label) { return juce::AudioParameterFloatAttributes().withLabel(label); };
     result.add(std::make_unique<juce::AudioParameterInt>(juce::ParameterID{"voices", 1}, "Voix", 1, DoublerDSP::maxVoices, d.voices));
-    result.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{"spread", 1}, "Spread", juce::NormalisableRange<float>(0, 100, .1f), d.spread, unit("%")));
-    result.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{"timing", 1}, "Timing", juce::NormalisableRange<float>(0, 60, .1f), d.timing, unit("ms")));
+    result.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{"spread", 1}, "Largeur", juce::NormalisableRange<float>(0, 100, .1f), d.spread, unit("%")));
+    result.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{"timing", 1}, juce::String::fromUTF8("D\xc3\xa9""calage"), juce::NormalisableRange<float>(0, 60, .1f), d.timing, unit("ms")));
     result.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{"mix", 1}, "Mix", juce::NormalisableRange<float>(0, 100, .1f), d.mix, unit("%")));
+    // Les noms changent, les identifiants restent : les sessions et automations existantes suivent.
     // Sans potard dans l'interface : réglés par les presets, mais automatisables depuis le DAW.
-    result.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{"pitch", 1}, "Desaccord", juce::NormalisableRange<float>(0, 50, .1f), d.pitch, unit("ct")));
+    result.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{"pitch", 1}, juce::String::fromUTF8("D\xc3\xa9""saccord"), juce::NormalisableRange<float>(0, 50, .1f), d.pitch, unit("ct")));
     result.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{"rate", 1}, "Vitesse", juce::NormalisableRange<float>(.1f, 3, .01f), d.rate, unit("Hz")));
     result.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{"bypass", 1}, "Bypass", false));
     return result;

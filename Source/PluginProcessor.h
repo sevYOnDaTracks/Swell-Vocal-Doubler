@@ -29,7 +29,7 @@ public:
     int getNumPrograms() override { return (int)doublerPresets.size(); }
     int getCurrentProgram() override { return currentPreset.load(); }
     void setCurrentProgram(int index) override { loadPreset(index); }
-    const juce::String getProgramName(int index) override { return doublerPresets[(size_t)juce::jlimit(0, (int)doublerPresets.size() - 1, index)].name; }
+    const juce::String getProgramName(int index) override { return juce::String::fromUTF8(doublerPresets[(size_t)juce::jlimit(0, (int)doublerPresets.size() - 1, index)].name); }
     void changeProgramName(int, const juce::String&) override {}
     void getStateInformation(juce::MemoryBlock&) override;
     void setStateInformation(const void*, int) override;

@@ -18,23 +18,23 @@
 //    la note légèrement à côté avant de se poser, comme une vraie seconde prise.
 
 /** Points de départ. Le désaccord (cents) et sa vitesse (Hz) n'ont pas de potard : chaque preset les dose. */
-struct DoublerPreset { const char* name; int voices; float spread, timing, mix, pitch, rate; };
+struct DoublerPreset { const char* name; /* UTF-8 */ int voices; float spread, timing, mix, pitch, rate; };
 inline constexpr std::array<DoublerPreset, 14> doublerPresets{{
     {"Double naturel", 2, 60, 22, 60, 9, .5f},    // la deuxième prise qu'on n'a pas enregistrée
-    {"Boost Rap", 2, 100, 12, 55, 5, .35f},       // serré, large, la voix reste devant
-    {"Rap Stack", 4, 90, 16, 60, 7, .4f},         // couplet épais, toujours net
-    {"Lead epais", 3, 25, 14, 50, 6, .4f},        // du corps au centre, sans élargir
+    {"Boost rap", 2, 100, 12, 55, 5, .35f},       // serré, large, la voix reste devant
+    {"Couplet rap", 4, 90, 16, 60, 7, .4f},         // couplet épais, toujours net
+    {"Lead épais", 3, 25, 14, 50, 6, .4f},        // du corps au centre, sans élargir
     {"Ad-libs larges", 4, 100, 28, 70, 12, .7f},
     {"Refrain large", 6, 100, 26, 68, 11, .6f},
-    {"Choeur 6", 6, 100, 34, 78, 15, .7f},
-    {"Choeur 12", 12, 100, 44, 92, 18, .8f},
+    {"Chœur 6", 6, 100, 34, 78, 15, .7f},
+    {"Chœur 12", 12, 100, 44, 92, 18, .8f},
     {"Chuchotements", 8, 100, 38, 45, 8, 1.2f},   // un halo discret autour de la voix
     {"Foule", 10, 85, 55, 100, 24, 1.1f},         // gang vocals, volontairement lâche
     // Pour un bus de doublures déjà enregistrées : Mix sous 50 %, les vraies prises restent devant.
-    {"Bus Doubles Colle", 2, 70, 10, 28, 4, .35f},   // soude les prises entre elles, sans élargir plus
-    {"Bus Doubles Large", 4, 100, 18, 38, 6, .45f},  // double le nombre de prises, ouvre les côtés
-    {"Bus Ad-libs", 4, 100, 22, 36, 7, .6f},
-    {"Bus Choeur Dense", 6, 100, 26, 45, 9, .6f},    // quatre prises deviennent un groupe
+    {"Bus doublures collées", 2, 70, 10, 28, 4, .35f},   // soude les prises entre elles, sans élargir plus
+    {"Bus doublures larges", 4, 100, 18, 38, 6, .45f},  // double le nombre de prises, ouvre les côtés
+    {"Bus ad-libs", 4, 100, 22, 36, 7, .6f},
+    {"Bus chœur dense", 6, 100, 26, 45, 9, .6f},    // quatre prises deviennent un groupe
 }};
 
 class DoublerDSP

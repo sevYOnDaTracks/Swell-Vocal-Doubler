@@ -56,7 +56,7 @@ void DoublerLook::drawRotarySlider(juce::Graphics& g, int x, int y, int w, int h
     g.setColour(faceEdge); g.drawEllipse(face, 2);
     g.setColour(accent);
     g.drawLine({centre.getPointOnCircumference(faceR - 22, angle), centre.getPointOnCircumference(faceR - 7, angle)}, 7);
-    label(g, juce::String((int)std::round(slider.getValue())) + (slider.getName() == "Timing" ? " ms" : " %"), face, font(26, true), text);
+    label(g, juce::String((int)std::round(slider.getValue())) + (slider.getName() == "timing" ? " ms" : " %"), face, font(26, true), text);
 }
 void DoublerLook::drawButtonBackground(juce::Graphics& g, juce::Button& b, const juce::Colour&, bool over, bool)
 {
@@ -81,6 +81,25 @@ void DoublerLook::drawButtonText(juce::Graphics& g, juce::TextButton& b, bool ov
         return;
     }
     label(g, b.getButtonText(), b.getLocalBounds().toFloat(), main ? font(25, true) : font(18, false, .02f), main ? (on ? accentInk : text) : soft);
+}
+namespace {
+juce::AttributedString tipText(const juce::String& s)
+{
+    juce::AttributedString a; a.append(s, font(15), text); a.setWordWrap(juce::AttributedString::byWord); return a;
+}
+}
+juce::Rectangle<int> DoublerLook::getTooltipBounds(const juce::String& s, juce::Point<int> pos, juce::Rectangle<int> parent)
+{
+    juce::TextLayout l; l.createLayout(tipText(s), 280.f);
+    const int w = (int)std::ceil(l.getWidth()) + 24, h = (int)std::ceil(l.getHeight()) + 16;
+    return juce::Rectangle<int>(pos.x - w / 2, pos.y + 20, w, h).constrainedWithin(parent);
+}
+void DoublerLook::drawTooltip(juce::Graphics& g, const juce::String& s, int w, int h)
+{
+    g.fillAll(window);
+    g.setColour(buttonEdge); g.drawRect(0, 0, w, h);
+    juce::TextLayout l; l.createLayout(tipText(s), (float)w - 24);
+    l.draw(g, {12.f, 8.f, (float)w - 24, (float)h - 16});
 }
 void DoublerLook::drawComboBox(juce::Graphics& g, int w, int h, bool, int, int, int, int, juce::ComboBox&)
 {
@@ -111,8 +130,11 @@ DoublerEditor::DoublerEditor(DoublerProcessor& p) : AudioProcessorEditor(p), pro
         slider->setRotaryParameters(pi * 1.25f, pi * 2.75f, true);
         addAndMakeVisible(*slider);
     }
-    spread.setName("Spread"); timing.setName("Timing"); mix.setName("Mix");
-    spread.setTitle("Spread"); timing.setTitle("Timing"); mix.setTitle("Mix");
+    spread.setName("spread"); timing.setName("timing"); mix.setName("mix");
+    spread.setTitle("Largeur"); timing.setTitle(utf8("D\xc3\xa9""calage")); mix.setTitle("Mix");
+    spread.setTooltip(utf8("\xc3\x89""carte les doubles entre gauche et droite. \xc3\x80 0 %, tout reste au centre, derri\xc3\xa8re la voix."));
+    timing.setTooltip(utf8("D\xc3\xa9""cale les doubles dans le temps : peu pour des prises serr\xc3\xa9""es, beaucoup pour un groupe plus l\xc3\xa2""che. Ils arrivent toujours apr\xc3\xa8s la voix."));
+    mix.setTooltip(utf8("Dose les doubles. \xc3\x80 0 %, la voix ressort intacte ; au-del\xc3\xa0 de 50 %, la voix principale recule un peu."));
     spreadLink = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(proc.state, "spread", spread);
     timingLink = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(proc.state, "timing", timing);
     mixLink = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(proc.state, "mix", mix);
@@ -121,10 +143,14 @@ DoublerEditor::DoublerEditor(DoublerProcessor& p) : AudioProcessorEditor(p), pro
     bypassLink = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(proc.state, "bypass", bypass);
     fewer.setName("Step"); more.setName("Step");
     fewer.setTitle("Une voix de moins"); more.setTitle("Une voix de plus");
+    fewer.setTooltip("Un double de moins."); more.setTooltip(utf8("Un double de plus (jusqu'\xc3\xa0 12). Le volume des doubles ne monte pas avec leur nombre."));
+    bypass.setTooltip(utf8("Coupe l'effet pour comparer avec la voix d'origine."));
     fewer.onClick = [this] { changeVoices(-1); };
     more.onClick = [this] { changeVoices(1); };
 
-    for (size_t i = 0; i < doublerPresets.size(); ++i) presets.addItem(doublerPresets[i].name, (int)i + 1);
+    for (size_t i = 0; i < doublerPresets.size(); ++i) presets.addItem(utf8(doublerPresets[i].name), (int)i + 1);
+    presets.setTooltip(utf8("Un point de d\xc3\xa9part : double naturel, rap, refrain, ch\xc5\x93ur... Une \xc3\xa9toile appara\xc3\xaet si tu retouches un r\xc3\xa9glage."));
+    previous.setTooltip(utf8("Preset pr\xc3\xa9""c\xc3\xa9""dent")); next.setTooltip("Preset suivant");
     presets.setTitle("Preset");
     presets.onChange = [this] { if (presets.getSelectedId() > 0) proc.loadPreset(presets.getSelectedId() - 1); };
     const int count = (int)doublerPresets.size();
@@ -165,7 +191,7 @@ void DoublerEditor::resized()
     place(presets, 768, 70, 240, 52);
     place(next, 1016, 70, 44, 52);
     place(bypass, 1083, 64, 163, 63);
-    // quatre colonnes de 295 : Voix, Spread, Timing, Mix
+    // quatre colonnes de 295 : Voix, Largeur, Décalage, Mix
     place(fewer, 90, 677, 46, 46);
     place(more, 280, 677, 46, 46);
     place(spread, 403, 600, 200, 200);
@@ -191,7 +217,7 @@ void DoublerEditor::refresh()
     doublesLevel = std::max(proc.doublesPeak.exchange(0), doublesLevel * .88f);
     outLevel = std::max(proc.outputPeak.exchange(0), outLevel * .88f);
     pulse += (meterPosition(inLevel) - pulse) * .5f;
-    const juce::String name = juce::String(doublerPresets[(size_t)proc.currentPreset.load()].name) + (proc.presetUntouched() ? "" : " *");
+    const juce::String name = utf8(doublerPresets[(size_t)proc.currentPreset.load()].name) + (proc.presetUntouched() ? "" : " *");
     if (presets.getText() != name) presets.setText(name, juce::dontSendNotification);
     repaint();
 }
@@ -207,12 +233,12 @@ void DoublerEditor::drawScreen(juce::Graphics& g, bool active)
     {
         label(g, s, juce::Rectangle<float>(260, 24).withCentre({x, y}), f, c, j);
     };
-    mark("L", centreX - panReach, top + 18, font(17, true), soft);
-    mark("C", centreX, top + 18, font(17, true), soft);
-    mark("R", centreX + panReach, top + 18, font(17, true), soft);
-    mark("plus haut", screen.getX() + 176, top + 46, font(14), dim, juce::Justification::centredLeft);
-    mark("plus bas", screen.getX() + 176, bottom - 40, font(14), dim, juce::Justification::centredLeft);
-    mark(utf8("la tra\xc3\xaene = le retard"), screen.getRight() - 176, bottom - 40, font(14), dim, juce::Justification::centredRight);
+    mark("Gauche", centreX - panReach, top + 18, font(17, true), soft);
+    mark("Centre", centreX, top + 18, font(17, true), soft);
+    mark("Droite", centreX + panReach, top + 18, font(17, true), soft);
+    mark(utf8("plus aigu"), screen.getX() + 176, top + 46, font(14), dim, juce::Justification::centredLeft);
+    mark("plus grave", screen.getX() + 176, bottom - 40, font(14), dim, juce::Justification::centredLeft);
+    mark(utf8("la tra\xc3\xaene = le d\xc3\xa9""calage"), screen.getRight() - 176, bottom - 40, font(14), dim, juce::Justification::centredRight);
 
     // les doubles
     const float size = 9.f + 12.f * pulse;
@@ -246,11 +272,11 @@ void DoublerEditor::drawMeters(juce::Graphics& g)
         if (amount > .01f) { g.setColour(colour); g.fillRoundedRectangle(x, y, std::max(14.f, w * amount), 14, 7); }
     };
     const auto left = juce::Justification::centredLeft;
-    label(g, "IN", {77, y - 6, 70, 26}, font(18), soft, left);
+    label(g, utf8("Entr\xc3\xa9""e"), {77, y - 6, 80, 26}, font(18), soft, left);
     level(157, 267, meterPosition(inLevel), juce::Colour(0xffb7b7c1));
-    label(g, "DOUBLES", {452, y - 6, 100, 26}, font(18), soft, left);
+    label(g, "Doubles", {452, y - 6, 100, 26}, font(18), soft, left);
     level(560, 265, meterPosition(doublesLevel), accent);
-    label(g, "OUT", {880, y - 6, 70, 26}, font(18), soft, left);
+    label(g, "Sortie", {880, y - 6, 80, 26}, font(18), soft, left);
     level(960, 267, meterPosition(outLevel), juce::Colour(0xffeeeef0));
 }
 
@@ -267,19 +293,19 @@ void DoublerEditor::paint(juce::Graphics& g)
     label(g, "swell", {147, 42, 160, 56}, font(46, true), text, left);
     label(g, "AUDIO", {148, 101, 160, 24}, font(16, false, .32f), soft, left);
     g.setColour(line); g.fillRect(306.f, 57.f, 2.f, 74.f);
-    label(g, "VOCAL DOUBLER", {338, 62, 380, 56}, font(33, true, .1f), text, left);
+    label(g, "Vocal Doubler", {338, 58, 500, 64}, font(44, true), text, left);
     g.setColour(line); g.fillRect(0.f, 176.f, designW, 2.f);
 
     label(g, utf8("Une seule prise. Plusieurs voix, comme si tu les avais chant\xc3\xa9""es."), {0, 193, designW, 30}, font(21, false, .02f), muted);
     drawScreen(g, active);
 
     // commandes
-    const char* names[]{"VOIX", "SPREAD", "TIMING", "MIX"};
+    const char* names[]{"Voix", "Largeur", "D\xc3\xa9""calage", "Mix"};
     const char* hints[]{"Nombre de doubles", "\xc3\x89""carte en st\xc3\xa9r\xc3\xa9o", "D\xc3\xa9""cale les doubles", "Dose les doubles"};
     for (int i = 0; i < 4; ++i)
     {
         const float x = 60.f + 295.f * (float)i;
-        label(g, names[i], {x, 562, 295, 30}, font(22, true, .05f), text);
+        label(g, utf8(names[i]), {x, 562, 295, 30}, font(24, true), text);
         label(g, utf8(hints[i]), {x, 806, 295, 26}, font(18, false, .02f), muted);
     }
     // le compteur de voix
@@ -291,5 +317,5 @@ void DoublerEditor::paint(juce::Graphics& g)
 
     g.setColour(line); g.fillRect(0.f, 842.f, designW, 2.f);
     drawMeters(g);
-    label(g, "v" JucePlugin_VersionString " / by @sevyondatracks", {868, 920, 400, 24}, font(17, false, .02f), dim, juce::Justification::centredRight);
+    label(g, utf8("v" JucePlugin_VersionString " \xc2\xb7 par @sevyondatracks"), {868, 920, 400, 24}, font(17, false, .02f), dim, juce::Justification::centredRight);
 }

@@ -11,6 +11,8 @@ public:
     void drawComboBox(juce::Graphics&, int, int, bool, int, int, int, int, juce::ComboBox&) override;
     juce::Font getComboBoxFont(juce::ComboBox&) override;
     void positionComboBoxText(juce::ComboBox&, juce::Label&) override;
+    juce::Rectangle<int> getTooltipBounds(const juce::String&, juce::Point<int>, juce::Rectangle<int>) override;
+    void drawTooltip(juce::Graphics&, const juce::String&, int, int) override;
 };
 
 class DoublerEditor : public juce::AudioProcessorEditor, private juce::Timer
@@ -32,6 +34,7 @@ private:
     juce::Slider spread, timing, mix;
     juce::TextButton bypass{"Bypass"}, previous{"<"}, next{">"}, fewer{"-"}, more{"+"};
     juce::ComboBox presets;
+    juce::TooltipWindow tips{this, 600}; // une phrase sous chaque réglage, au survol
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> spreadLink, timingLink, mixLink;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> bypassLink;
     std::array<Dot, DoublerDSP::maxVoices> dots;

@@ -94,6 +94,22 @@ void capture(const juce::String& path)
     juce::FileOutputStream stream(file);
     require(stream.openedOk() && juce::PNGImageFormat().writeImageToStream(image, stream), "Capture impossible");
 }
+
+// Chaque potard, bouton et menu visible explique à quoi il sert, au survol.
+void tooltipsCheck()
+{
+    DoublerProcessor p;
+    std::unique_ptr<juce::AudioProcessorEditor> editor(p.createEditor());
+    int controls = 0;
+    for (auto* child : editor->getChildren())
+    {
+        if (!child->isVisible() || (dynamic_cast<juce::Slider*>(child) == nullptr && dynamic_cast<juce::Button*>(child) == nullptr && dynamic_cast<juce::ComboBox*>(child) == nullptr)) continue;
+        auto* tip = dynamic_cast<juce::SettableTooltipClient*>(child);
+        require(tip != nullptr && tip->getTooltip().trim().isNotEmpty(), ("Reglage sans info-bulle : " + child->getTitle()).toRawUTF8());
+        ++controls;
+    }
+    require(controls >= 6, "Reglages introuvables");
+}
 }
 
 int main(int argc, char** argv)
@@ -124,7 +140,7 @@ int main(int argc, char** argv)
             require(p.getCurrentProgram() == i && juce::roundToInt(get(p, "voices")) == preset.voices && std::abs(get(p, "spread") - preset.spread) < .01f
                  && std::abs(get(p, "timing") - preset.timing) < .01f && std::abs(get(p, "mix") - preset.mix) < .01f
                  && std::abs(get(p, "pitch") - preset.pitch) < .01f && std::abs(get(p, "rate") - preset.rate) < .01f && p.presetUntouched(), "Rappel de preset echoue");
-            require(p.getProgramName(i) == preset.name, "Nom de preset incorrect");
+            require(p.getProgramName(i) == juce::String::fromUTF8(preset.name), "Nom de preset incorrect");
         }
         p.loadPreset(7); set(p, "mix", 33);
         require(!p.presetUntouched(), "Un preset modifie doit etre signale");
@@ -147,8 +163,9 @@ int main(int argc, char** argv)
                 audioCheck(rate, inputs, false, true, 92);
                 audioCheck(rate, inputs, false, false, 0);
             }
+        tooltipsCheck();
         if (argc > 1) capture(argv[1]);
-        std::cout << "PASS: verrou de licence, presets, session, formats de pistes, entree mono et stereo, blocs variables, bypass et Mix 0 % exacts, niveaux et ecran alimentes.\n";
+        std::cout << "PASS: info-bulles, verrou de licence, presets, session, formats de pistes, entree mono et stereo, blocs variables, bypass et Mix 0 % exacts, niveaux et ecran alimentes.\n";
     }
     catch (const std::exception& e) { std::cerr << "FAIL: " << e.what() << '\n'; return 1; }
     return 0;
