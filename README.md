@@ -64,7 +64,13 @@ devant, avec peu de désaccord : les prises réelles en apportent déjà.
 
 ## Écran
 
-La voix principale est le point blanc au centre. Chaque double est un point violet :
+Interface « navy » commune à la gamme Swell (repère 16:9 de 1040 × 585, `Source/SwellNavyUi.h`) :
+en-tête avec le S Swell, le nom et les presets au centre ; roue crantée (version, taille)
+et bouton de taille 75 / 100 / 125 % à droite, mémorisée par machine. En bas : le grand
+potard Mix, Largeur et Décalage (valeur au survol), le nombre de voix (− / +), les niveaux
+et le bouton marche (allumé = l'effet travaille, éteint = Bypass).
+
+La voix principale est le point blanc au centre. Chaque double est un point cyan :
 sa position horizontale est sa place entre gauche et droite, sa hauteur est son écart
 de justesse à cet instant, sa traîne est son décalage. Ces valeurs viennent du moteur.
 
@@ -88,6 +94,6 @@ d'activation. Le produit doit exister dans la boutique sous le slug `swell-vocal
 ./build/DoublerRender_artefacts/Release/DoublerRender.exe voix.wav demo --tous --duree 30 --marge 3
 ```
 
-![Swell Vocal Doubler](docs/swell-vocal-doubler-windows.png)
+![Swell Vocal Doubler](docs/swell-vocal-doubler-navy.png)
 
 `maquette/index.html` est la maquette d'origine (elle montre encore un potard Pitch, retiré depuis).

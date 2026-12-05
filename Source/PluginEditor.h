@@ -1,19 +1,6 @@
 #pragma once
 #include "PluginProcessor.h"
-
-class DoublerLook : public juce::LookAndFeel_V4
-{
-public:
-    DoublerLook();
-    void drawRotarySlider(juce::Graphics&, int, int, int, int, float, float, float, juce::Slider&) override;
-    void drawButtonBackground(juce::Graphics&, juce::Button&, const juce::Colour&, bool, bool) override;
-    void drawButtonText(juce::Graphics&, juce::TextButton&, bool, bool) override;
-    void drawComboBox(juce::Graphics&, int, int, bool, int, int, int, int, juce::ComboBox&) override;
-    juce::Font getComboBoxFont(juce::ComboBox&) override;
-    void positionComboBoxText(juce::ComboBox&, juce::Label&) override;
-    juce::Rectangle<int> getTooltipBounds(const juce::String&, juce::Point<int>, juce::Rectangle<int>) override;
-    void drawTooltip(juce::Graphics&, const juce::String&, int, int) override;
-};
+#include "SwellNavyUi.h"
 
 class DoublerEditor : public juce::AudioProcessorEditor, private juce::Timer
 {
@@ -24,15 +11,17 @@ public:
     void resized() override;
     /** Lit l'état des doubles et met l'écran à jour. */
     void refresh();
+    /** Taille de l'interface : 75, 100 ou 125 % du repère 1040 × 585, mémorisée pour cette machine. */
+    void applyZoom(int percent, bool remember = true);
 
 private:
     struct Dot { float x = 0, y = 0, shown = 0, tail = 0; };
 
     DoublerProcessor& proc;
-    DoublerLook look;
+    swellui::NavyLook look;
     juce::Image logo;
     juce::Slider spread, timing, mix;
-    juce::TextButton bypass{"Bypass"}, previous{"<"}, next{">"}, fewer{"-"}, more{"+"};
+    juce::TextButton bypass{"Bypass"}, previous{"<"}, next{">"}, fewer{"-"}, more{"+"}, gear, zoom;
     juce::ComboBox presets;
     juce::TooltipWindow tips{this, 600}; // une phrase sous chaque réglage, au survol
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> spreadLink, timingLink, mixLink;
@@ -42,7 +31,7 @@ private:
 
     void timerCallback() override { refresh(); }
     void changeVoices(int delta);
+    void showGearMenu();
     void drawScreen(juce::Graphics&, bool active);
-    void drawMeters(juce::Graphics&);
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(DoublerEditor)
 };
