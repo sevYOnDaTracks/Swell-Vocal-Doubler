@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(SwellVocalDoubler VERSION 0.1.0 LANGUAGES C CXX)
+project(SwellVocalDoubler VERSION 0.2.0 LANGUAGES C CXX)
 if(MSVC)
   set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
   add_compile_options(/utf-8)
