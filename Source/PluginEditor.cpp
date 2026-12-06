@@ -69,9 +69,10 @@ DoublerEditor::DoublerEditor(DoublerProcessor& p) : AudioProcessorEditor(p), pro
     gear.setName("Gear"); gear.setTitle("Reglages"); gear.setTooltip(utf8("R\xc3\xa9glages : version, taille de l'interface."));
     zoom.setName("Zoom"); zoom.setTitle("Taille"); zoom.setTooltip(utf8("Taille de l\xe2\x80\x99interface"));
     gear.onClick = [this] { showGearMenu(); };
-    zoom.onClick = [this]
+    // Pointeur sûr pris ici : MSVC refuse `this` dans la capture d'un lambda imbriqué.
+    zoom.onClick = [this, safe = juce::Component::SafePointer<DoublerEditor>(this)]
     {
-        showHeaderMenu(zoom, zoomMenu(*this, look), 108, [safe = juce::Component::SafePointer<DoublerEditor>(this)](int r)
+        showHeaderMenu(zoom, zoomMenu(*this, look), 108, [safe](int r)
         {
             if (safe != nullptr && r >= 1 && r <= 3) safe->applyZoom(zoomLevels[r - 1]);
         });
