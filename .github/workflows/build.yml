@@ -25,13 +25,12 @@ jobs:
           cd build/SwellVocalDoubler_artefacts/Release
           ditto -c -k --keepParent VST3 ../../../package/Swell-Vocal-Doubler-macOS-VST3.zip
           ditto -c -k --keepParent AU ../../../package/Swell-Vocal-Doubler-macOS-AU.zip
-          ditto -c -k --keepParent Standalone ../../../package/Swell-Vocal-Doubler-macOS-Standalone.zip
       - name: Package Windows binaries
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Path package -Force
-          Compress-Archive -Path 'build/SwellVocalDoubler_artefacts/Release/VST3/*.vst3', 'build/SwellVocalDoubler_artefacts/Release/Standalone/*.exe' -DestinationPath 'package/Swell-Vocal-Doubler-Windows.zip'
+          Compress-Archive -Path 'build/SwellVocalDoubler_artefacts/Release/VST3/*.vst3' -DestinationPath 'package/Swell-Vocal-Doubler-Windows.zip'
       - uses: actions/upload-artifact@v4
         with:
           name: Swell-Vocal-Doubler-${{ runner.os }}
