@@ -81,6 +81,26 @@ juce::String Licence::normaliseKey (const juce::String& raw)
     return "SWELL-" + chars.substring (0, 5) + "-" + chars.substring (5, 10) + "-" + chars.substring (10, 15) + "-" + chars.substring (15);
 }
 
+juce::File Licence::keyFile()
+{
+    return licenceFile().getSiblingFile (juce::String (licence_config::product) + ".key");
+}
+
+juce::String Licence::storedKey()
+{
+    const auto f = keyFile();
+    if (! f.existsAsFile() || f.getSize() > 1024) return {};
+    return f.loadFileAsString().trim().upToFirstOccurrenceOf ("\n", false, false).trim();
+}
+
+bool Licence::claimAutoActivation (const juce::String& key)
+{
+    const juce::ScopedLock sl (lock);
+    if (key.isEmpty() || key == autoTriedKey) return false;
+    autoTriedKey = key;
+    return true;
+}
+
 bool Licence::verify (const juce::String& file, const juce::String& product, const juce::String& machine, Info& out)
 {
     const auto trimmed = file.trim();
@@ -331,6 +351,18 @@ LicencePanel::LicencePanel (Style s) : style (s)
     setVisible (! licence->isUnlocked());
     if (licence->isTrialExpired()) keyField.setText (licence->info().key, false);
     startTimer (30000);
+    tryAutoActivation();
+}
+
+void LicencePanel::tryAutoActivation()
+{
+    // L'app Swell Audio dépose la clé du client : on active sans lui demander de la coller.
+    // Une seule tentative par clé (et par session du DAW) : pas de boucle sur le serveur.
+    if (licence->isUnlocked() || licence->isBusy()) return;
+    const auto key = Licence::storedKey();
+    if (! licence->claimAutoActivation (key)) return;
+    keyField.setText (key, false); // en cas d'échec, l'écran normal reste avec la clé déjà remplie
+    submit();
 }
 
 LicencePanel::~LicencePanel()
@@ -426,7 +458,7 @@ void LicencePanel::changeListenerCallback (juce::ChangeBroadcaster*)
         keyField.setText (licence->isTrialExpired() ? licence->info().key : juce::String(), false);
     }
     if (show != isVisible()) setVisible (show);
-    if (show) { toFront (false); repaint(); }
+    if (show) { toFront (false); repaint(); tryAutoActivation(); }
 }
 
 // ---------------------------------------------------------------- Garde (écran par-dessus n'importe quel éditeur)
