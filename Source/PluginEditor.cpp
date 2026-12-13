@@ -38,10 +38,16 @@ DoublerEditor::DoublerEditor(DoublerProcessor& p) : AudioProcessorEditor(p), pro
     // le grand potard dose les doubles ; les petits affichent leur valeur au survol
     mix.setName("big"); spread.setName("small"); timing.setName("small");
     mix.getProperties().set("suffix", " %"); spread.getProperties().set("suffix", " %"); timing.getProperties().set("suffix", " ms");
-    spread.setTitle("Largeur"); timing.setTitle(utf8("D\xc3\xa9""calage")); mix.setTitle("Mix");
-    spread.setTooltip(utf8("\xc3\x89""carte les doubles entre gauche et droite. \xc3\x80 0 %, tout reste au centre, derri\xc3\xa8re la voix."));
-    timing.setTooltip(utf8("D\xc3\xa9""cale les doubles dans le temps : peu pour des prises serr\xc3\xa9""es, beaucoup pour un groupe plus l\xc3\xa2""che. Ils arrivent toujours apr\xc3\xa8s la voix."));
-    mix.setTooltip(utf8("Dose les doubles. \xc3\x80 0 %, la voix ressort intacte ; au-del\xc3\xa0 de 50 %, la voix principale recule un peu."));
+    spread.setTitle(swell::tr("Width", "Largeur", "Anchura")); timing.setTitle(swell::tr("Timing", "D\xc3\xa9""calage", "Desfase")); mix.setTitle("Mix");
+    spread.setTooltip(swell::tr("Spreads the doubles between left and right. At 0 %, everything stays in the centre, behind the voice.",
+                                "\xc3\x89""carte les doubles entre gauche et droite. \xc3\x80 0 %, tout reste au centre, derri\xc3\xa8re la voix.",
+                                "Separa los dobles entre izquierda y derecha. Al 0 %, todo queda en el centro, detr\xc3\xa1s de la voz."));
+    timing.setTooltip(swell::tr("Offsets the doubles in time: a little for tight takes, a lot for a looser group. They always land after the voice.",
+                                "D\xc3\xa9""cale les doubles dans le temps : peu pour des prises serr\xc3\xa9""es, beaucoup pour un groupe plus l\xc3\xa2""che. Ils arrivent toujours apr\xc3\xa8s la voix.",
+                                "Desplaza los dobles en el tiempo: poco para tomas ajustadas, mucho para un grupo m\xc3\xa1s suelto. Siempre llegan despu\xc3\xa9s de la voz."));
+    mix.setTooltip(swell::tr("Sets the amount of doubles. At 0 %, the voice comes out untouched; above 50 %, the lead voice steps back a little.",
+                             "Dose les doubles. \xc3\x80 0 %, la voix ressort intacte ; au-del\xc3\xa0 de 50 %, la voix principale recule un peu.",
+                             "Dosifica los dobles. Al 0 %, la voz sale intacta; por encima del 50 %, la voz principal retrocede un poco."));
     spreadLink = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(proc.state, "spread", spread);
     timingLink = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(proc.state, "timing", timing);
     mixLink = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(proc.state, "mix", mix);
@@ -49,25 +55,34 @@ DoublerEditor::DoublerEditor(DoublerProcessor& p) : AudioProcessorEditor(p), pro
     bypass.setName("Power"); bypass.setClickingTogglesState(true); bypass.setTitle("Bypass");
     bypassLink = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(proc.state, "bypass", bypass);
     fewer.setName("Minus"); more.setName("Plus");
-    fewer.setTitle("Une voix de moins"); more.setTitle("Une voix de plus");
-    fewer.setTooltip("Un double de moins."); more.setTooltip(utf8("Un double de plus (jusqu'\xc3\xa0 12). Le volume des doubles ne monte pas avec leur nombre."));
-    bypass.setTooltip(utf8("Allum\xc3\xa9 : l'effet travaille. \xc3\x89teint : la voix d'origine, pour comparer."));
+    fewer.setTitle(swell::tr("One voice less", "Une voix de moins", "Una voz menos")); more.setTitle(swell::tr("One voice more", "Une voix de plus", "Una voz m\xc3\xa1s"));
+    fewer.setTooltip(swell::tr("One double less.", "Un double de moins.", "Un doble menos."));
+    more.setTooltip(swell::tr("One more double (up to 12). The doubles' volume doesn't rise with their number.",
+                              "Un double de plus (jusqu'\xc3\xa0 12). Le volume des doubles ne monte pas avec leur nombre.",
+                              "Un doble m\xc3\xa1s (hasta 12). El volumen de los dobles no sube con su n\xc3\xbamero."));
+    bypass.setTooltip(swell::tr("On: the effect is working. Off: the original voice, to compare.",
+                                "Allum\xc3\xa9 : l'effet travaille. \xc3\x89teint : la voix d'origine, pour comparer.",
+                                "Encendido: el efecto trabaja. Apagado: la voz original, para comparar."));
     fewer.onClick = [this] { changeVoices(-1); };
     more.onClick = [this] { changeVoices(1); };
 
-    for (size_t i = 0; i < doublerPresets.size(); ++i) presets.addItem(utf8(doublerPresets[i].name), (int)i + 1);
-    presets.setTooltip(utf8("Un point de d\xc3\xa9part : double naturel, rap, refrain, ch\xc5\x93ur... Une \xc3\xa9toile appara\xc3\xaet si tu retouches un r\xc3\xa9glage."));
+    for (size_t i = 0; i < doublerPresets.size(); ++i) presets.addItem(doublerPresetName(i), (int)i + 1);
+    presets.setTooltip(swell::tr("A starting point: natural double, rap, chorus, choir... A star appears if you tweak a setting.",
+                                 "Un point de d\xc3\xa9part : double naturel, rap, refrain, ch\xc5\x93ur... Une \xc3\xa9toile appara\xc3\xaet si tu retouches un r\xc3\xa9glage.",
+                                 "Un punto de partida: doble natural, rap, estribillo, coro... Aparece una estrella si retocas un ajuste."));
     previous.setName("Prev"); next.setName("Next");
-    previous.setTooltip(utf8("Preset pr\xc3\xa9""c\xc3\xa9""dent")); next.setTooltip("Preset suivant");
+    previous.setTooltip(swell::tr("Previous preset", "Preset pr\xc3\xa9""c\xc3\xa9""dent", "Preset anterior")); next.setTooltip(swell::tr("Next preset", "Preset suivant", "Preset siguiente"));
     presets.setTitle("Preset");
     presets.onChange = [this] { if (presets.getSelectedId() > 0) proc.loadPreset(presets.getSelectedId() - 1); };
     const int count = (int)doublerPresets.size();
     previous.onClick = [this, count] { proc.loadPreset((proc.currentPreset.load() + count - 1) % count); };
     next.onClick = [this, count] { proc.loadPreset((proc.currentPreset.load() + 1) % count); };
-    previous.setTitle("Preset precedent"); next.setTitle("Preset suivant");
+    previous.setTitle(swell::tr("Previous preset", "Preset pr\xc3\xa9""c\xc3\xa9""dent", "Preset anterior")); next.setTitle(swell::tr("Next preset", "Preset suivant", "Preset siguiente"));
 
-    gear.setName("Gear"); gear.setTitle("Reglages"); gear.setTooltip(utf8("R\xc3\xa9glages : version, taille de l'interface."));
-    zoom.setName("Zoom"); zoom.setTitle("Taille"); zoom.setTooltip(utf8("Taille de l\xe2\x80\x99interface"));
+    gear.setName("Gear"); gear.setTitle(swell::tr("Settings", "R\xc3\xa9glages", "Ajustes"));
+    gear.setTooltip(swell::tr("Settings: version, interface size.", "R\xc3\xa9glages : version, taille de l'interface.", "Ajustes: versi\xc3\xb3n, tama\xc3\xb1o de la interfaz."));
+    zoom.setName("Zoom"); zoom.setTitle(swell::tr("Size", "Taille", "Tama\xc3\xb1o"));
+    zoom.setTooltip(swell::tr("Interface size", "Taille de l\xe2\x80\x99interface", "Tama\xc3\xb1o de la interfaz"));
     gear.onClick = [this] { showGearMenu(); };
     // Pointeur sûr pris ici : MSVC refuse `this` dans la capture d'un lambda imbriqué.
     zoom.onClick = [this, safe = juce::Component::SafePointer<DoublerEditor>(this)]
@@ -105,9 +120,9 @@ void DoublerEditor::showGearMenu()
     juce::PopupMenu m;
     m.setLookAndFeel(&look);
     m.addSectionHeader("Swell Vocal Doubler v" JucePlugin_VersionString);
-    m.addSubMenu(utf8("Taille de l\xe2\x80\x99interface"), zoomMenu(*this, look, 100));
+    m.addSubMenu(swell::tr("Interface size", "Taille de l\xe2\x80\x99interface", "Tama\xc3\xb1o de la interfaz"), zoomMenu(*this, look, 100));
     m.addSeparator();
-    m.addItem(juce::PopupMenu::Item("par @sevyondatracks").setEnabled(false));
+    m.addItem(juce::PopupMenu::Item(swell::tr("by @sevyondatracks", "par @sevyondatracks", "por @sevyondatracks")).setEnabled(false));
     showHeaderMenu(gear, m, 220, [safe = juce::Component::SafePointer<DoublerEditor>(this)](int r)
     {
         if (safe != nullptr && r > 100 && r <= 103) safe->applyZoom(zoomLevels[r - 101]);
@@ -165,7 +180,7 @@ void DoublerEditor::refresh()
     doublesLevel = std::max(proc.doublesPeak.exchange(0), doublesLevel * .88f);
     outLevel = std::max(proc.outputPeak.exchange(0), outLevel * .88f);
     pulse += (meterPosition(inLevel) - pulse) * .5f;
-    const juce::String name = utf8(doublerPresets[(size_t)proc.currentPreset.load()].name) + (proc.presetUntouched() ? "" : " *");
+    const juce::String name = doublerPresetName((size_t)proc.currentPreset.load()) + (proc.presetUntouched() ? "" : " *");
     if (presets.getText() != name) presets.setText(name, juce::dontSendNotification);
     repaint();
 }
@@ -183,15 +198,16 @@ void DoublerEditor::drawScreen(juce::Graphics& g, bool active)
     g.setColour(juce::Colours::white.withAlpha(.42f));
     g.drawHorizontalLine(juce::roundToInt(centreY), a.getX(), a.getRight());
 
-    for (auto [s, x] : std::initializer_list<std::pair<const char*, float>>{{"Gauche", centreX - panReach}, {"Centre", centreX}, {"Droite", centreX + panReach}})
+    static const auto sides = swell::tr({{"Left", "Gauche", "Izquierda"}, {"Centre", "Centre", "Centro"}, {"Right", "Droite", "Derecha"}});
+    for (auto [s, x] : std::initializer_list<std::pair<juce::String, float>>{{sides[0], centreX - panReach}, {sides[1], centreX}, {sides[2], centreX + panReach}})
     {
         g.setColour(textDim);
         g.drawVerticalLine(juce::roundToInt(x), a.getBottom(), a.getBottom() + 4);
         text1(g, s, {x - 40, a.getBottom() + 7, 80, 18}, font(13), textDim);
     }
-    text1(g, "aigu", {a.getX() + 10, a.getY() + 6, 120, 16}, font(12), textFaint, juce::Justification::centredLeft);
-    text1(g, "grave", {a.getX() + 10, a.getBottom() - 22, 120, 16}, font(12), textFaint, juce::Justification::centredLeft);
-    text1(g, utf8("tra\xc3\xaene = d\xc3\xa9""calage"), {a.getRight() - 210, a.getBottom() - 22, 200, 16}, font(12), textFaint, juce::Justification::centredRight);
+    text1(g, swell::tr("high", "aigu", "agudo"), {a.getX() + 10, a.getY() + 6, 120, 16}, font(12), textFaint, juce::Justification::centredLeft);
+    text1(g, swell::tr("low", "grave", "grave"), {a.getX() + 10, a.getBottom() - 22, 120, 16}, font(12), textFaint, juce::Justification::centredLeft);
+    text1(g, swell::tr("trail = timing", "tra\xc3\xaene = d\xc3\xa9""calage", "estela = desfase"), {a.getRight() - 210, a.getBottom() - 22, 200, 16}, font(12), textFaint, juce::Justification::centredRight);
 
     juce::Graphics::ScopedSaveState clip(g);
     g.reduceClipRegion(a.toNearestInt());
@@ -228,17 +244,17 @@ void DoublerEditor::paint(juce::Graphics& g)
 
     // libellés de la barre du bas
     drawControlLabel(g, "MIX", 247, 547, mix.isMouseOverOrDragging(), 13);
-    drawControlLabel(g, "LARGEUR", 447, 517, spread.isMouseOverOrDragging());
-    drawControlLabel(g, utf8("D\xc3\x89""CALAGE"), 580, 517, timing.isMouseOverOrDragging());
+    drawControlLabel(g, swell::tr("WIDTH", "LARGEUR", "ANCHURA"), 447, 517, spread.isMouseOverOrDragging());
+    drawControlLabel(g, swell::tr("TIMING", "D\xc3\x89""CALAGE", "DESFASE"), 580, 517, timing.isMouseOverOrDragging());
     // le nombre de voix : un cadran rond, − et + de part et d'autre
     {
         const auto c = juce::Rectangle<float>(84, 84).withCentre(voicesCentre);
         g.setColour(juce::Colour(0xff2e3a4a)); g.drawEllipse(c.reduced(4), 2.6f);
         text1(g, juce::String(juce::roundToInt(proc.state.getRawParameterValue("voices")->load())), c, font(28), text);
-        drawControlLabel(g, "VOIX", voicesCentre.x, 517);
+        drawControlLabel(g, swell::tr("VOICES", "VOIX", "VOCES"), voicesCentre.x, 517);
     }
     // niveaux
-    drawLevelRow(g, utf8("Entr\xc3\xa9""e"), 814, 450, 44, meterPosition(inLevel), juce::Colour(0xffb7c0cc));
-    drawLevelRow(g, "Doubles", 814, 469, 44, meterPosition(doublesLevel), look.accent);
-    drawLevelRow(g, "Sortie", 814, 488, 44, meterPosition(outLevel), text);
+    drawLevelRow(g, swell::tr("Input", "Entr\xc3\xa9""e", "Entrada"), 814, 450, 44, meterPosition(inLevel), juce::Colour(0xffb7c0cc));
+    drawLevelRow(g, swell::tr("Doubles", "Doubles", "Dobles"), 814, 469, 44, meterPosition(doublesLevel), look.accent);
+    drawLevelRow(g, swell::tr("Output", "Sortie", "Salida"), 814, 488, 44, meterPosition(outLevel), text);
 }

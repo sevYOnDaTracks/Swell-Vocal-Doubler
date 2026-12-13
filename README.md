@@ -1,4 +1,4 @@
-# Swell Vocal Doubler — 0.2.0
+# Swell Vocal Doubler — 0.3.0
 
 Une seule prise de voix, jusqu'à douze doubles qui sonnent comme de vraies prises.
 VST3 et Standalone (Windows, macOS), AU (macOS). Aucune latence.
