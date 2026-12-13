@@ -2,6 +2,31 @@
 #include <juce_audio_utils/juce_audio_utils.h>
 #include "DoublerDSP.h"
 #include "Licence/SwellLicence.h"
+#include "SwellLang.h"
+
+/** Nom affiché d'un preset, dans la langue choisie (le nom français de doublerPresets reste la référence interne). */
+inline juce::String doublerPresetName(size_t i)
+{
+    static const std::array<std::array<const char*, 3>, 14> names{{
+        {"Natural Double", "Double naturel", "Doble natural"},
+        {"Rap Boost", "Boost rap", "Boost rap"},
+        {"Rap Verse", "Couplet rap", "Estrofa rap"},
+        {"Thick Lead", "Lead \xc3\xa9pais", "Lead denso"},
+        {"Wide Ad-libs", "Ad-libs larges", "Ad-libs amplios"},
+        {"Wide Chorus", "Refrain large", "Estribillo amplio"},
+        {"Choir 6", "Ch\xc5\x93ur 6", "Coro 6"},
+        {"Choir 12", "Ch\xc5\x93ur 12", "Coro 12"},
+        {"Whispers", "Chuchotements", "Susurros"},
+        {"Crowd", "Foule", "Multitud"},
+        {"Tight Doubles Bus", "Bus doublures coll\xc3\xa9""es", "Bus de dobles ajustados"},
+        {"Wide Doubles Bus", "Bus doublures larges", "Bus de dobles amplios"},
+        {"Ad-libs Bus", "Bus ad-libs", "Bus de ad-libs"},
+        {"Dense Choir Bus", "Bus ch\xc5\x93ur dense", "Bus de coro denso"},
+    }};
+    static_assert(names.size() == doublerPresets.size());
+    const auto& n = names[std::min(i, names.size() - 1)];
+    return swell::tr(n[0], n[1], n[2]);
+}
 
 class DoublerProcessor : public juce::AudioProcessor
 {
@@ -29,7 +54,7 @@ public:
     int getNumPrograms() override { return (int)doublerPresets.size(); }
     int getCurrentProgram() override { return currentPreset.load(); }
     void setCurrentProgram(int index) override { loadPreset(index); }
-    const juce::String getProgramName(int index) override { return juce::String::fromUTF8(doublerPresets[(size_t)juce::jlimit(0, (int)doublerPresets.size() - 1, index)].name); }
+    const juce::String getProgramName(int index) override { return doublerPresetName((size_t)juce::jlimit(0, (int)doublerPresets.size() - 1, index)); }
     void changeProgramName(int, const juce::String&) override {}
     void getStateInformation(juce::MemoryBlock&) override;
     void setStateInformation(const void*, int) override;

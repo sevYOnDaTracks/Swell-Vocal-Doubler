@@ -140,7 +140,7 @@ int main(int argc, char** argv)
             require(p.getCurrentProgram() == i && juce::roundToInt(get(p, "voices")) == preset.voices && std::abs(get(p, "spread") - preset.spread) < .01f
                  && std::abs(get(p, "timing") - preset.timing) < .01f && std::abs(get(p, "mix") - preset.mix) < .01f
                  && std::abs(get(p, "pitch") - preset.pitch) < .01f && std::abs(get(p, "rate") - preset.rate) < .01f && p.presetUntouched(), "Rappel de preset echoue");
-            require(p.getProgramName(i) == juce::String::fromUTF8(preset.name), "Nom de preset incorrect");
+            require(p.getProgramName(i) == doublerPresetName((size_t)i), "Nom de preset incorrect");
         }
         p.loadPreset(7); set(p, "mix", 33);
         require(!p.presetUntouched(), "Un preset modifie doit etre signale");
